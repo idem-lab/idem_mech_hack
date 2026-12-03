@@ -1,0 +1,64 @@
+---
+title: "idem_mech_hack: model report"
+format:
+  html:
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+---
+
+<!--
+This report used to be the whole model. Then Gerry opened #13 ("get out of qmd
+hell") and went to lunch. The model now lives in R/; this file only runs it
+and shows the results. Keep model logic out of here.
+-->
+
+```{r}
+#| include: false
+for (file in list.files("R", pattern = "[.]R$", full.names = TRUE)) {
+  source(file)
+}
+
+params <- default_params()
+set.seed(20260604)
+out <- simulate(params)
+logger <- out$logger
+```
+
+## Overall aims
+
+Develop a mechanistic model of human-to-human infectious disease transmission
+that will be largely disease agnostic but, as specificity builds, will resemble
+Ebola virus disease.
+
+## Model
+
+An individual-based SIRS model of `r length(params$individual_index)` people
+over `r params$n_time_steps` time steps of `r params$timestep_size` day(s).
+Each day there are `r params$n_contact_events_per_day` contact events per
+person. A contact with an infectious person infects a susceptible person with
+probability `r params$p_infection_per_contact_event`. Infectious people recover
+with probability `r params$p_recovery_per_day` per day, and recovered people
+become susceptible again with probability `r params$p_reversion_per_day` per
+day.
+
+## Results
+
+```{r}
+#| fig-width: 8
+#| fig-height: 4.5
+plot_compartments(logger, params$timestep_size)
+```
+
+```{r}
+#| fig-width: 8
+#| fig-height: 4.5
+plot_incidence(logger, params$timestep_size)
+```
+
+At the end of the simulation, `r round(100 * tail(logger$inf_prev, 1))`% of
+people are infectious, `r round(100 * tail(logger$recovered, 1))`% recovered
+and `r round(100 * tail(logger$susceptible, 1))`% susceptible, after
+`r sum(logger$inf_inc)` infections in total (including the
+`r logger$inf_inc[1]` seeded at the start).
